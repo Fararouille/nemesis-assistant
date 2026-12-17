@@ -326,7 +326,13 @@ class WebBackend:
         return line
 
     def _handle(self, text: str) -> None:
+        from assistant.core.brain import chat_to_history
+
         try:
+            # Capture prior turns BEFORE this one is appended to the chat,
+            # so the model sees the conversation but not a duplicate of the
+            # current message.
+            history = chat_to_history(self._chat, limit=self.cfg.max_chat_history)
             self._append("user", text)
 
             # 1) instant local commands (work even with the brain offline)
@@ -358,7 +364,8 @@ class WebBackend:
 
                     try:
                         reply = self.brain.stream_respond(
-                            text, on_token, history=[], context=self._current_context())
+                            text, on_token, history=history,
+                            context=self._current_context())
                     finally:
                         self._emit({"type": "typing", "on": False})
                         self._set_state("idle")

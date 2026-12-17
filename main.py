@@ -50,7 +50,7 @@ def main() -> int:
         return run_web(cfg, log, args)
 
     # ------------------------------------------------------------------ deps
-    from assistant.core.brain import Brain
+    from assistant.core.brain import Brain, chat_to_history
     from assistant.core.clipboard import ClipboardHistory
     from assistant.core.commands import CommandExecutor, app_label, foreground_window
     from assistant.core.memory import Memory
@@ -107,6 +107,11 @@ def main() -> int:
 
     def _handle(text: str) -> None:
         try:
+            # Capture prior turns BEFORE this one is appended to the chat,
+            # so the model sees the conversation but not a duplicate of the
+            # current message.
+            history = chat_to_history(chat_state["entries"],
+                                      limit=cfg.max_chat_history)
             app.post(lambda: app.append_user(text))
 
             # 1) instant local commands (work even with the brain offline)
@@ -136,7 +141,8 @@ def main() -> int:
                             app.post(lambda c=cur: app.update_last(c))
 
                     try:
-                        reply = brain.stream_respond(text, on_token, history=[],
+                        reply = brain.stream_respond(text, on_token,
+                                                     history=history,
                                                      context=current_context())
                     finally:
                         app.post(lambda: app.show_typing(False))
@@ -179,6 +185,14 @@ def main() -> int:
                 encoding="utf-8")
         except (OSError, TypeError) as exc:
             log.warning("chat history write failed: %s", exc)
+
+    # Mirror of the UI's chat list, refreshed by the chat_changed callback.
+    # _handle reads it to build the LLM's conversation history.
+    chat_state: dict = {"entries": []}
+
+    def on_chat_changed(entries: list[dict]) -> None:
+        chat_state["entries"] = entries
+        save_chat(entries)
 
     def run_async(fn, *a, **k) -> None:
         run_in_thread(fn, *a, **k)
@@ -284,10 +298,11 @@ def main() -> int:
         "mic": on_mic,
         "chip": lambda c: process(c),
         "settings": apply_settings,
-        "chat_changed": save_chat,
+        "chat_changed": on_chat_changed,
     }, logger=log)
 
-    app.restore_chat(load_chat())
+    chat_state["entries"] = load_chat()
+    app.restore_chat(chat_state["entries"])
     run_in_thread(_worker)
     sync_wake()
 

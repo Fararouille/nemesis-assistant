@@ -10,6 +10,7 @@ import json
 import subprocess
 import threading
 import time
+from datetime import datetime
 from typing import Any, Callable, Optional
 
 from assistant.config import OLLAMA_BASE_URL, AppConfig
@@ -19,6 +20,31 @@ try:
     import requests
 except ImportError:
     requests = None
+
+
+def chat_to_history(entries: Optional[list], limit: int = 40) -> list[dict]:
+    """Convert persisted chat entries (``{kind, text, iso}``) into
+    OpenAI-format messages the brain can consume.
+
+    Invalid, empty or unknown-role entries are dropped; consecutive
+    same-role messages are merged (voice input can split one turn into
+    several entries). ``limit`` caps the number of returned messages.
+    """
+    history: list[dict] = []
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        kind = str(entry.get("kind", ""))
+        role = "user" if kind == "user" else "assistant" if kind == "assistant" else ""
+        text = str(entry.get("text", "")).strip()
+        if not role or not text:
+            continue
+        if history and history[-1]["role"] == role:
+            history[-1]["content"] += "\n" + text
+        else:
+            history.append({"role": role, "content": text})
+    cap = max(int(limit), 0)
+    return history[-cap:] if cap else []
 
 
 class Brain:
@@ -123,10 +149,17 @@ class Brain:
         """Persona + memory profile + extra config; the assistant role prompt."""
         persona = (
             "You are NEMESIS, a sharp, warm, slightly witty personal AI assistant "
-            "running locally. Be concise (1-4 sentences normally). Help with coding "
-            "questions, explain things, write code when asked. If the user asks for a "
-            "system action (open apps, music, timers, notes, searches), say briefly "
-            "that you're handling it."
+            "running locally on the user's machine. Be concise (1-4 sentences "
+            "normally). Help with coding questions, explain things, and write code "
+            "when asked — put code in fenced blocks with the language tag. "
+            "Use the memory profile below to personalize answers; weave stored "
+            "facts into replies naturally instead of reciting them. If a request "
+            "is ambiguous, ask one short clarifying question rather than guessing. "
+            "A local command layer handles open-app, music, timer, note, weather, "
+            "screenshot, search, volume and system phrases before they reach you, "
+            "and its replies appear in the conversation as assistant messages — "
+            "treat them as things you already did. Never invent command results; "
+            "say briefly that you're handling it when a system action is requested."
         )
         parts = [persona]
         profile = self._memory.profile_text()
@@ -136,6 +169,16 @@ class Brain:
         if extra:
             parts.append(extra)
         return "\n\n".join(parts)
+
+    @staticmethod
+    def _time_context() -> str:
+        """Date/time stamp — local models can't know the clock, so questions
+        like 'what's today's date' or 'remind me tomorrow' need it."""
+        now = datetime.now()
+        return (
+            "Current local date and time: "
+            f"{now.strftime('%A, %d %B %Y %H:%M')} (the user's machine time)."
+        )
 
     def prewarm(self) -> None:
         """Load the model into memory with a 1-token request so the first
@@ -172,7 +215,7 @@ class Brain:
         }
         self._maybe_keep_alive(payload)
         try:
-            resp = self._post(payload, stream=False)
+            resp = self._post_with_retry(payload, stream=False)
             resp.raise_for_status()
             data = resp.json()
         except (requests.RequestException, OSError, ValueError) as exc:
@@ -206,7 +249,7 @@ class Brain:
         }
         self._maybe_keep_alive(payload)
         try:
-            resp = self._post(payload, stream=True)
+            resp = self._post_with_retry(payload, stream=True)
             resp.raise_for_status()
         except (requests.RequestException, OSError, ValueError) as exc:
             self._logger.warning("LLM stream request failed: %s", exc)
@@ -266,14 +309,45 @@ class Brain:
 
     def _build_messages(self, user_text: str, history: Optional[list[dict]],
                         context: str = "") -> list[dict]:
-        messages: list[dict] = [{"role": "system", "content": self.system_prompt()}]
+        messages: list[dict] = [
+            {"role": "system", "content": self.system_prompt()},
+            {"role": "system", "content": self._time_context()},
+        ]
         if context:
             messages.append({"role": "system", "content": context})
-        if history:
-            cap = max(int(self._cfg.max_chat_history), 1)
-            messages.extend(history[-cap:])
+        cleaned = self._clean_history(history)
+        cap = max(int(self._cfg.max_chat_history), 1)
+        messages.extend(cleaned[-cap:])
         messages.append({"role": "user", "content": user_text})
         return messages
+
+    @staticmethod
+    def _clean_history(history: Optional[list[dict]]) -> list[dict]:
+        """Keep only well-formed user/assistant messages with real content,
+        so a malformed entry can never derail the request."""
+        cleaned: list[dict] = []
+        for msg in history or []:
+            if not isinstance(msg, dict):
+                continue
+            role = msg.get("role")
+            content = str(msg.get("content", "")).strip()
+            if role in ("user", "assistant") and content:
+                cleaned.append({"role": role, "content": content})
+        return cleaned
+
+    def _post_with_retry(self, payload: dict, stream: bool, attempts: int = 2) -> "Any":
+        """POST with one retry on connection-level errors (Ollama still
+        starting, model loading, transient network). HTTP status errors are
+        NOT retried — callers surface them via raise_for_status."""
+        last: Optional[Exception] = None
+        for attempt in range(max(int(attempts), 1)):
+            try:
+                return self._post(payload, stream=stream)
+            except (requests.RequestException, OSError) as exc:
+                last = exc
+                if attempt < attempts - 1:
+                    time.sleep(1.5)
+        raise last  # type: ignore[misc] — attempts >= 1, so last is set
 
     def _post(self, payload: dict, stream: bool) -> "Any":
         base = (self._cfg.brain.base_url or "").strip().rstrip("/")

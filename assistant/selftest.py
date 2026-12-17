@@ -94,6 +94,57 @@ def _run_checks(cfg: AppConfig, log: logging.Logger) -> bool:
 
     check("brain probe", t_brain)
 
+    # --- brain history + message building (pure, offline) ---------------
+    def t_history() -> None:
+        from assistant.core.brain import chat_to_history
+
+        entries = [
+            {"kind": "user", "text": "hi", "iso": ""},
+            {"kind": "assistant", "text": "hello", "iso": ""},
+            {"kind": "user", "text": "", "iso": ""},          # empty → dropped
+            {"kind": "system", "text": "injected", "iso": ""},  # bad role → dropped
+            "not-a-dict",                                      # garbage → dropped
+            {"kind": "user", "text": "how are you", "iso": ""},
+        ]
+        history = chat_to_history(entries)
+        assert history == [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "hello"},
+            {"role": "user", "content": "how are you"},
+        ], f"unexpected history: {history}"
+        assert chat_to_history(None) == [], "None entries should give []"
+        merged = chat_to_history([{"kind": "user", "text": "a"},
+                                  {"kind": "user", "text": "b"}])
+        assert merged == [{"role": "user", "content": "a\nb"}], f"merge failed: {merged}"
+
+    check("brain history conversion", t_history)
+
+    def t_messages() -> None:
+        from assistant.core.brain import Brain
+        from assistant.core.memory import Memory
+
+        mem = Memory(cfg, logger=log)
+        b = Brain(cfg, mem, logger=log)
+        msgs = b._build_messages(
+            "what about tomorrow?",
+            [
+                {"role": "user", "content": "plan my day"},
+                {"role": "assistant", "content": "sure"},
+                {"role": "tool", "content": "evil"},   # bad role → dropped
+                {"role": "user", "content": "   "},    # blank → dropped
+            ],
+            context="Live context: the user is browsing Chrome.",
+        )
+        roles = [m["role"] for m in msgs]
+        assert roles == ["system", "system", "system", "user", "assistant", "user"], \
+            f"unexpected roles: {roles}"
+        assert any("Current local date" in m["content"]
+                   for m in msgs if m["role"] == "system"), "missing time context"
+        assert msgs[-1]["content"] == "what about tomorrow?", \
+            "last message must be the current user turn"
+
+    check("brain message building", t_messages)
+
     # --- voice probes ----------------------------------------------------
     def t_voice() -> None:
         from assistant.voice.ears import AudioListener, STT

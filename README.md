@@ -18,6 +18,7 @@ Your personal AI assistant that **listens for its name**, talks back, helps with
 | 🗣 **Speaks back** | High-quality neural voice (Edge) with automatic fallback |
 | ⌨️ **Text chat** | Type instead of talking — a text box is always there |
 | 💻 **Coding help** | Ask questions, get explanations and code — powered by a local AI model |
+| 🧠 **It keeps up** | The brain sees the whole conversation, today's date/time and the app you're in — follow-ups like "and what about tomorrow?" just work |
 | 🎵 **Music** | **Local music player** (ours!): "play music", "play <song>", "next", "pause", "stop" — plays your own files, offline |
 | ⬇ **Media downloader** | **Download music (mp3) or videos (mp4)** from YouTube & 1000+ sites — standalone app or from the Apps hub |
 | 🧩 **Apps hub** | The web UI has an **apps** section that launches your companion desktop apps (Music Player, Media Downloader) |
