@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0812">
+<link rel="manifest" href="manifest.json">
+<title>NEMESIS — personal AI assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ambient background glows -->
+<div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+<div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
+<div id="app">
+
+  <!-- ======================= top bar ======================= -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">NEMESIS</span>
+      <span class="brand-sub">personal ai assistant</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <button id="btn-clear" class="icon-btn" type="button" title="Clear chat" aria-label="Clear chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="rail rail-apps">
+  <!-- ======================= apps hub ======================= -->
+  <section id="apps" class="apps" aria-label="Apps" hidden>
+    <div class="apps-header">
+      <h2 class="apps-title">Apps</h2>
+      <p class="apps-subtitle">launch a companion app</p>
+    </div>
+    <div id="apps-grid" class="apps-grid"></div>
+  </section>
+  </div>
+
+  <div class="center-col">
+  <!-- ======================= orb + status ======================= -->
+  <section class="orb-area" aria-label="NEMESIS status">
+    <div class="orb-wrap" id="orb-wrap">
+      <canvas id="orb" width="280" height="280" aria-label="NEMESIS orb"></canvas>
+    </div>
+    <div class="status">
+      <span id="status-dot" class="status-dot idle"></span>
+      <span id="status-text" class="status-text">idle</span>
+      <span id="learn-dot" class="learn-dot" hidden title="Learn mode is on"></span>
+    </div>
+    <div id="status-sub" class="status-sub" hidden></div>
+  </section>
+
+  <!-- ======================= now playing / downloads ======================= -->
+  <section id="music-panel" class="music-panel" aria-label="Music and downloads" hidden>
+    <div class="music-now">
+      <span class="music-tag">now playing</span>
+      <span id="music-title" class="music-title">—</span>
+    </div>
+    <div id="download-row" class="download-row" hidden>
+      <div class="download-info">
+        <span class="music-tag" id="download-label">downloading</span>
+        <span id="download-status" class="download-status">—</span>
+      </div>
+      <div class="download-bar-wrap">
+        <div id="download-bar" class="download-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= anime player ======================= -->
+  <section id="anime-panel" class="anime-panel" aria-label="Anime player" hidden>
+    <div class="anime-head">
+      <div>
+        <h2 class="anime-title">Anime</h2>
+        <p class="anime-subtitle">search, pick, watch — from anime-sama</p>
+      </div>
+      <button id="anime-close" class="icon-btn" type="button" title="Back to chat" aria-label="Back to chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="anime-search-row">
+      <input id="anime-q" type="text" placeholder='Search anime… (e.g. "jujutsu kaisen")' aria-label="Search anime" spellcheck="false">
+      <button id="anime-search-btn" class="dl-add-btn" type="button">Search</button>
+    </div>
+    <div id="anime-continue" class="anime-recommended" hidden>
+      <div class="anime-reco-head">
+        <h3 class="anime-reco-title">Continue watching</h3>
+        <span class="anime-reco-sub">episodes you've watched — across every season</span>
+      </div>
+      <div id="anime-continue-row" class="anime-reco-row" aria-label="Continue watching"></div>
+    </div>
+    <div id="anime-mylist" class="anime-recommended" hidden>
+      <div class="anime-reco-head">
+        <h3 class="anime-reco-title">My list</h3>
+        <span class="anime-reco-sub">shows you saved to watch later</span>
+      </div>
+      <div id="anime-mylist-row" class="anime-reco-row" aria-label="My list"></div>
+    </div>
+    <div id="anime-recommended" class="anime-recommended">
+      <div class="anime-reco-head">
+        <h3 class="anime-reco-title">Recommended</h3>
+        <span class="anime-reco-sub">popular &amp; new from the catalogue</span>
+      </div>
+      <div id="anime-reco-row" class="anime-reco-row" aria-label="Recommended anime"></div>
+    </div>
+    <div id="anime-results" class="anime-results" hidden></div>
+    <div id="anime-browse" class="anime-browse" hidden>
+      <div class="anime-banner">
+        <img id="anime-poster" class="anime-poster" alt="">
+        <div class="anime-banner-info">
+          <h3 id="anime-name" class="anime-name"></h3>
+          <div id="anime-source" class="anime-source" role="group" aria-label="Stream source">
+            <button type="button" class="lang-chip source-chip" data-source="anime-sama">FR (anime-sama)</button>
+            <button type="button" class="lang-chip source-chip" data-source="youtube" title="English dub/sub via YouTube — best-effort">English (EN)</button>
+          </div>
+          <div id="anime-seasons" class="anime-seasons" role="group" aria-label="Season and language"></div>
+          <div class="anime-actions">
+            <button id="anime-install" type="button" class="dl-add-btn" title="Download every episode of this season and language">⬇ Install season</button>
+            <button id="anime-watch" type="button" class="dl-add-btn" title="Add to your watchlist">★ My List</button>
+          </div>
+        </div>
+      </div>
+      <div id="anime-eps" class="anime-eps"></div>
+      <div id="anime-dl" class="anime-dl" hidden>
+        <div class="anime-dl-head">
+          <span id="anime-dl-status" class="anime-dl-status">—</span>
+          <button id="anime-dl-cancel" type="button" class="dl-clear-btn">Cancel</button>
+        </div>
+        <div class="anime-dl-bar-wrap"><div id="anime-dl-bar" class="anime-dl-bar"></div></div>
+      </div>
+    </div>
+    <div id="anime-player" class="anime-player" hidden>
+      <div class="movies-player-wrap">
+        <video id="anime-video" class="anime-video" controls playsinline preload="metadata"></video>
+        <button id="anime-fs-btn" class="movies-fs-btn" type="button" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+      </div>
+      <div class="anime-player-meta">
+        <span id="anime-now" class="anime-now">—</span>
+        <select id="anime-mirror" class="anime-mirror" aria-label="Stream mirror"></select>
+      </div>
+    </div>
+  </section>
+
+  <div id="anime-mini" class="movies-mini" hidden>
+    <video id="anime-mini-video" class="movies-mini-video" playsinline preload="metadata"></video>
+    <div class="movies-mini-meta">
+      <span id="anime-mini-title" class="movies-mini-title">—</span>
+      <button id="anime-mini-expand" class="movies-mini-btn" type="button" title="Expand" aria-label="Expand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+      </button>
+      <button id="anime-mini-close" class="movies-mini-btn" type="button" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="movies-mini-controls">
+      <button id="anime-mini-play" class="movies-mini-btn" type="button" title="Play/Pause" aria-label="Play/Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <input id="anime-mini-seek" class="movies-mini-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+      <button id="anime-mini-mute" class="movies-mini-btn" type="button" title="Mute" aria-label="Mute">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- EN candidate picker -->
+  <div id="en-picker" class="en-picker" hidden role="dialog" aria-label="Choose which episode to play">
+    <div class="en-picker-box">
+      <div class="en-picker-head">
+        <h3 class="en-picker-title">Not confident this is the right episode</h3>
+        <span class="en-picker-sub">the auto-pick may not match — choose one below</span>
+      </div>
+      <div id="en-picker-list" class="en-picker-list"></div>
+      <button id="en-picker-cancel" type="button" class="dl-clear-btn">Play anyway</button>
+    </div>
+  </div>
+
+  <!-- ======================= movies & shows panel ======================= -->
+  <section id="movies-panel" class="anime-panel" aria-label="Movies and shows" hidden>
+    <div class="anime-head">
+      <div>
+        <h2 class="anime-title">Movies &amp; Shows</h2>
+        <p class="anime-subtitle">search &amp; watch films and series — via TMDB</p>
+      </div>
+      <button id="movies-close" class="icon-btn" type="button" title="Back to chat" aria-label="Back to chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="anime-search-row">
+      <input id="movies-q" type="text" placeholder='Search movies & shows… (e.g. "inception")' aria-label="Search movies and shows" spellcheck="false">
+      <button id="movies-search-btn" class="dl-add-btn" type="button">Search</button>
+    </div>
+    <div class="movies-tabs" id="movies-tabs" role="group" aria-label="Movies or shows">
+      <button type="button" class="lang-chip source-chip" data-mtab="movie">Movies</button>
+      <button type="button" class="lang-chip source-chip" data-mtab="tv">Shows</button>
+    </div>
+    <div id="movies-home" class="anime-recommended">
+      <div class="anime-reco-head">
+        <h3 class="anime-reco-title">Trending</h3>
+        <span class="anime-reco-sub">popular now on TheMovieDB</span>
+      </div>
+      <div id="movies-trending" class="anime-reco-row" aria-label="Trending movies and shows"></div>
+    </div>
+    <div id="movies-results" class="anime-results" hidden></div>
+    <div id="movies-browse" class="anime-browse" hidden>
+      <div class="anime-banner">
+        <img id="movies-poster" class="anime-poster" alt="">
+        <div class="anime-banner-info">
+          <h3 id="movies-name" class="anime-name"></h3>
+          <div id="movies-seasons" class="anime-seasons" role="group" aria-label="Show seasons"></div>
+          <div class="movies-actions">
+            <button id="movies-play" type="button" class="dl-add-btn">▶ Play</button>
+            <button id="movies-watch" type="button" class="dl-add-btn">⬗ Next episode</button>
+          </div>
+        </div>
+      </div>
+      <div id="movies-eps" class="anime-eps"></div>
+    </div>
+    <div id="movies-player" class="anime-player" hidden>
+      <div class="movies-player-wrap">
+        <video id="movies-video" class="anime-video" controls playsinline preload="metadata"></video>
+        <button id="movies-fs-btn" class="movies-fs-btn" type="button" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+      </div>
+      <div class="anime-player-meta">
+        <span id="movies-now" class="anime-now">—</span>
+      </div>
+    </div>
+
+    <div id="movies-mini" class="movies-mini" hidden>
+      <video id="movies-mini-video" class="movies-mini-video" playsinline preload="metadata"></video>
+      <div class="movies-mini-meta">
+        <span id="movies-mini-title" class="movies-mini-title">—</span>
+        <button id="movies-mini-expand" class="movies-mini-btn" type="button" title="Expand" aria-label="Expand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        </button>
+        <button id="movies-mini-close" class="movies-mini-btn" type="button" title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="movies-mini-controls">
+        <button id="movies-mini-play" class="movies-mini-btn" type="button" title="Play/Pause" aria-label="Play/Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+        <input id="movies-mini-seek" class="movies-mini-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+        <button id="movies-mini-mute" class="movies-mini-btn" type="button" title="Mute" aria-label="Mute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= playlist panel ======================= -->
+  <section id="playlist-panel" class="pl-panel" aria-label="Playlist downloader" hidden>
+    <div class="pl-head">
+      <div>
+        <h2 class="pl-title">Playlists</h2>
+        <p class="pl-subtitle">paste a Deezer or Spotify link — scan &amp; install</p>
+      </div>
+      <button id="pl-close" class="icon-btn" type="button" title="Back to chat" aria-label="Back to chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="pl-search-row">
+      <input id="pl-url" type="text" placeholder="Paste a Deezer or Spotify playlist link…" aria-label="Playlist URL" spellcheck="false">
+      <button id="pl-scan" class="dl-add-btn" type="button">Scan</button>
+    </div>
+    <div id="pl-results" class="pl-results" hidden>
+      <div class="pl-meta">
+        <div class="pl-meta-info">
+          <h3 id="pl-name" class="pl-name"></h3>
+          <span id="pl-owner" class="pl-owner"></span>
+          <span id="pl-count" class="pl-count"></span>
+        </div>
+        <button id="pl-install-all" type="button" class="dl-add-btn">⬇ Install 0 tracks</button>
+      </div>
+      <div id="pl-list" class="pl-list"></div>
+      <div id="pl-dl" class="anime-dl" hidden>
+        <div class="anime-dl-head">
+          <span id="pl-dl-status" class="anime-dl-status">—</span>
+          <button id="pl-dl-cancel" type="button" class="dl-clear-btn">Cancel</button>
+        </div>
+        <div class="anime-dl-bar-wrap"><div id="pl-dl-bar" class="anime-dl-bar"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= deals & coupons panel ======================= -->
+  <section id="deals-panel" class="deals-panel" aria-label="Amazon deals and coupons" hidden>
+    <div class="anime-head">
+      <div>
+        <h2 class="anime-title">Deals &amp; Coupons</h2>
+        <p class="anime-subtitle">amazon discounts, today's deals &amp; coupon finds</p>
+      </div>
+      <button id="deals-close" class="icon-btn" type="button" title="Back to chat" aria-label="Back to chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="anime-search-row">
+      <input id="deals-q" type="text" placeholder='Search products… (e.g. "gaming mouse", "ssd")' aria-label="Search Amazon products" spellcheck="false">
+      <select id="deals-market" class="deals-market" aria-label="Amazon marketplace"></select>
+      <button id="deals-search-btn" class="dl-add-btn" type="button">Search</button>
+    </div>
+    <div class="movies-tabs" id="deals-tabs" role="group" aria-label="Deals feed">
+      <button type="button" class="lang-chip source-chip active" data-dtab="todays">Today's Deals</button>
+      <button type="button" class="lang-chip source-chip" data-dtab="coupons">Coupons</button>
+    </div>
+    <div id="deals-grid" class="deals-grid" aria-label="Deals grid"></div>
+  </section>
+
+  <!-- ======================= chat ======================= -->
+  <main id="chat" class="chat" aria-live="polite" aria-label="Conversation"></main>
+
+  <!-- ======================= chips ======================= -->
+  <section id="chips" class="chips" aria-label="Quick commands" hidden></section>
+
+  <!-- ======================= input bar ======================= -->
+  <footer class="inputbar">
+    <div class="inputbar-inner">
+      <textarea id="input" rows="1" placeholder="Message NEMESIS…" aria-label="Message NEMESIS" autocomplete="off" spellcheck="false"></textarea>
+      <button id="btn-mic" class="icon-btn mic-btn" type="button" title="Push to talk" aria-label="Push to talk" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </button>
+      <button id="btn-send" class="send-btn" type="button" title="Send" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </footer>
+  </div>
+
+  <div class="rail rail-downloads">
+  <!-- ======================= downloads queue ======================= -->
+  <section id="downloads" class="downloads" aria-label="Downloads" hidden>
+    <div class="downloads-header">
+      <h2 class="downloads-title">Downloads</h2>
+      <p class="downloads-subtitle">queue any music or video link</p>
+    </div>
+    <div class="dl-add-row">
+      <input id="dl-input" type="text" placeholder="Paste a music or video link…" aria-label="Media link" spellcheck="false">
+      <div class="dl-mode" role="group" aria-label="Download format">
+        <button id="dl-mode-music" type="button" class="dl-mode-btn active" aria-pressed="true">Music</button>
+        <button id="dl-mode-video" type="button" class="dl-mode-btn" aria-pressed="false">Video</button>
+      </div>
+      <button id="dl-add" type="button" class="dl-add-btn">Add to queue</button>
+    </div>
+    <div id="dl-list" class="dl-list">
+      <div id="dl-empty" class="dl-empty">No downloads yet — paste a link above.</div>
+    </div>
+    <div class="downloads-footer">
+      <span id="dl-count" class="dl-count">0 in queue</span>
+      <button id="dl-clear" type="button" class="dl-clear-btn">Clear finished</button>
+    </div>
+  </section>
+  </div>
+
+</div>
+
+<!-- ======================= toasts ======================= -->
+<div id="toasts" class="toasts" aria-live="assertive" aria-label="Notifications"></div>
+
+<!-- ======================= settings drawer ======================= -->
+<div id="drawer" class="drawer" aria-hidden="true">
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside class="drawer-panel" role="dialog" aria-label="Settings">
+    <header class="drawer-header">
+      <div>
+        <h2>Settings</h2>
+        <p class="drawer-sub">NEMESIS assistant</p>
+      </div>
+      <button id="btn-drawer-close" class="icon-btn" type="button" title="Close settings" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </header>
+
+    <div class="drawer-body">
+
+      <!-- Appearance -->
+      <section class="set-group">
+        <h3>Appearance</h3>
+        <div class="set-row">
+          <span class="set-label" id="label-accent">Accent color</span>
+          <div class="accent-picker">
+            <input type="color" id="set-accent-color" value="#8b5cf6" aria-labelledby="label-accent">
+            <input type="text" id="set-accent-text" value="#8b5cf6" spellcheck="false" aria-label="Accent color hex">
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice -->
+      <section class="set-group">
+        <h3>Voice</h3>
+        <div class="set-row">
+          <label for="set-wake" class="set-label">Wake word</label>
+          <label class="switch">
+            <input type="checkbox" id="set-wake">
+            <span class="track"><span class="knob"></span></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <label for="set-voice" class="set-label">Voice</label>
+          <select id="set-voice">
+            <option value="">Engine default</option>
+            <option>Aria</option><option>Guy</option><option>Jenny</option>
+            <option>Michelle</option><option>Roger</option><option>Steffan</option>
+            <option>Ana</option><option>Christopher</option><option>Eric</option>
+            <option>Brian</option><option>Emma</option><option>Andrew</option>
+            <option>David</option><option>Mark</option><option>Zira</option><option>Hazel</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <label for="set-rate" class="set-label">Rate</label>
+          <input type="number" id="set-rate" min="0.5" max="2" step="0.1" value="1" inputmode="decimal">
+        </div>
+        <div class="set-row">
+          <label for="set-voice-output" class="set-label">Voice output</label>
+          <label class="switch">
+            <input type="checkbox" id="set-voice-output">
+            <span class="track"><span class="knob"></span></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <label for="set-tts-engine" class="set-label">TTS engine</label>
+          <select id="set-tts-engine">
+            <option value="auto">Automatic</option>
+            <option value="edge">Edge — neural</option>
+            <option value="sapi">Windows SAPI</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Brain -->
+      <section class="set-group">
+        <h3>Brain</h3>
+        <div class="set-row">
+          <label for="set-backend" class="set-label">Backend</label>
+          <select id="set-backend">
+            <option value="ollama">Ollama — local</option>
+            <option value="openai_compatible">OpenAI-compatible API</option>
+            <option value="none">Off</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <label for="set-model" class="set-label">Model</label>
+          <input type="text" id="set-model" spellcheck="false" list="set-model-presets" placeholder="nemotron:3.5b-instruction-fast">
+          <datalist id="set-model-presets">
+            <option value="big-pickle">big Pickle</option>
+            <option value="nemotron:3.5b-instruction-fast">Nemotron 3.5 Lightning</option>
+            <option value="qwen2.5:7b-instruct">Qwen 2.5 7B</option>
+            <option value="deepseek-coder-v2">DeepSeek Coder v2</option>
+          </datalist>
+        </div>
+        <div class="set-row">
+          <label for="set-base-url" class="set-label">Base URL</label>
+          <input type="text" id="set-base-url" spellcheck="false" placeholder="http://localhost:11434/v1">
+        </div>
+        <div class="set-row">
+          <label for="set-api-key" class="set-label">API key</label>
+          <input type="password" id="set-api-key" spellcheck="false" placeholder="sk-…">
+        </div>
+        <div class="set-row">
+          <label for="set-temperature" class="set-label">Temperature</label>
+          <span class="range-wrap">
+            <input type="range" id="set-temperature" min="0" max="2" step="0.1" value="0.7">
+            <output id="set-temperature-val" for="set-temperature">0.7</output>
+          </span>
+        </div>
+      </section>
+
+      <!-- Learn -->
+      <section class="set-group">
+        <h3>Learn</h3>
+        <div class="set-row">
+          <label for="set-learn" class="set-label">Learn mode</label>
+          <label class="switch">
+            <input type="checkbox" id="set-learn">
+            <span class="track"><span class="knob"></span></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <span class="set-label">Memory</span>
+          <button id="btn-wipe" class="danger-btn" type="button">Wipe memory</button>
+        </div>
+      </section>
+
+      <!-- General -->
+      <section class="set-group">
+        <h3>General</h3>
+        <div class="set-row">
+          <label for="set-greeting" class="set-label">Greeting on start</label>
+          <label class="switch">
+            <input type="checkbox" id="set-greeting">
+            <span class="track"><span class="knob"></span></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <label for="set-confirm" class="set-label">Confirm shutdown</label>
+          <label class="switch">
+            <input type="checkbox" id="set-confirm">
+            <span class="track"><span class="knob"></span></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <label for="set-max-history" class="set-label">Max history</label>
+          <input type="number" id="set-max-history" min="10" max="500" step="1" value="40">
+        </div>
+      </section>
+
+      <!-- Downloads -->
+      <section class="set-group">
+        <h3>Downloads</h3>
+        <div class="set-row">
+          <label for="set-deezer-arl" class="set-label">Deezer ARL</label>
+          <input type="password" id="set-deezer-arl" spellcheck="false" placeholder="paste your Deezer arl cookie — optional">
+        </div>
+        <p>For playlist downloads: Chrome → deezer.com (logged in) → F12 → Application → Cookies → https://www.deezer.com → copy the value of the <em>arl</em> cookie. Optional — downloads fall back to YouTube search without it.</p>
+      </section>
+
+      <!-- Movies & Shows -->
+      <section class="set-group">
+        <h3>Movies &amp; Shows</h3>
+        <div class="set-row">
+          <label for="set-tmdb-key" class="set-label">TMDB API key</label>
+          <input type="password" id="set-tmdb-key" spellcheck="false" placeholder="paste your TheMovieDB API v3 key">
+        </div>
+        <p>Required for the Movies &amp; Shows app. Get a free key at <em>themoviedb.org → Settings → API</em>. Without it the Movies tile shows a setup prompt.</p>
+      </section>
+
+    </div>
+  </aside>
+</div>
+
+<script src="vendor/hls.min.js"></script>
+<script src="app.js"></script>
+<script>
+  // Register service worker for PWA functionality
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").then((registration) => {
+        console.log("SW registered: ", registration);
+      }).catch((registrationError) => {
+        console.log("SW registration failed: ", registrationError);
+      });
+    });
+    // Reload once when a newer service worker takes control, so the page
+    // always runs the current HTML/CSS/JS instead of a stale cached shell.
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      window.location.reload();
+    });
+  }
+</body>
+</html>

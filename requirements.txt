@@ -1,0 +1,24 @@
+# NEMESIS dependencies — Python 3.10+
+# --- Voice / audio ---
+sounddevice>=0.4.6
+numpy>=1.26.0
+vosk>=0.3.45
+SpeechRecognition>=3.10.0
+pyttsx3>=2.90
+comtypes>=1.2.0
+edge-tts>=6.1.0
+pygame>=2.5.0
+# --- Media downloader (music/video app) ---
+yt-dlp>=2026.8.19
+imageio-ffmpeg>=0.4.9   # bundled static ffmpeg for audio/video processing
+curl_cffi>=0.16.0       # TLS impersonation (anime-sama.to is Cloudflare-protected)
+# --- Core / brain / system ---
+requests>=2.31.0
+Pillow>=10.0.0
+psutil>=5.9.0
+winsdk>=1.0.0b10
+# --- UI (PySide6, used by --qt fallback) ---
+PySide6>=6.6
+# --- Web UI (default) ---
+fastapi>=0.110.0
+uvicorn>=0.24.0

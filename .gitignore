@@ -1,0 +1,29 @@
+# Runtime data (chat history, memory, logs, real config with API keys)
+data/*
+!data/config.example.json
+
+# Personal media downloads
+Media/
+
+# Speech models (downloaded at runtime)
+data/models/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Tooling state
+.codegraph/
+.omo/
+.playwright-mcp/
